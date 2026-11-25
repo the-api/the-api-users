@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { createPrivateKey, createPublicKey, generateKeyPairSync, sign as cryptoSign } from 'node:crypto';
 import { testClient } from 'the-api';
 
-import { hashPassword, randomSalt } from '../src/lib/auth';
+import { createPassword, hashPassword, randomSalt } from '../src/lib/auth';
 import { login } from '../src';
 
 process.env.AUTH_GOOGLE_CLIENT_ID = 'google-client-id';
@@ -178,6 +178,11 @@ const oauthFetch: typeof fetch = async (input, init) => {
         picture: 'https://cdn.test/google-user-2.png',
         locale: 'uk',
       });
+    }
+
+    if (token === 'google-temporary-token') {
+      return jsonResponse({ id: 'google-temporary-user', email: 'google-temporary@test.local',
+        verified_email: true, name: 'Google Captain' });
     }
 
     if (token === 'google-unverified-token') {
@@ -631,6 +636,31 @@ describe('OAuth', () => {
     expect(after.isEmailVerified).toEqual(true);
     expect(after.oauthProviders.google.externalId).toEqual('google-user-2');
   });
+
+  for (const service of ['google', 'apple'] as const) {
+    test(`POST /login/${service} completes a temporary-password account with verified email`, async () => {
+      const email = `${service}-temporary@test.local`;
+      const [before] = await client.db('users').insert({ login: email, email, fullName: '',
+        role: 'unverified', isEmailVerified: false, ...createPassword('temporary-secret', true),
+        registerCode: '123456', timeRegisterCodeExpired: new Date(Date.now() + 60000) }).returning('*');
+      const payload = service === 'google'
+        ? { accessToken: 'google-temporary-token' }
+        : { idToken: createAppleIdToken({ iss: 'https://appleid.apple.com', aud: 'apple-client-id',
+          exp: Math.floor(Date.now() / 1000) + 3600, iat: Math.floor(Date.now() / 1000),
+          sub: 'apple-temporary-user', email, email_verified: true }),
+          user: { name: { firstName: 'Apple', lastName: 'Captain' } } };
+      const { result, error } = await client.post(`/login/${service}`, payload);
+      const after = await client.db('users').where({ id: before.id }).first();
+      expect(error).toBe(false);
+      expect(result.id).toBe(before.id);
+      expect(result.isEmailVerified).toBe(true);
+      expect(result.fullName).toBe(`${service === 'google' ? 'Google' : 'Apple'} Captain`);
+      expect(after.password).toBe('');
+      expect(after.registerCode).toBeNull();
+      expect(after.oauthProviders[service].externalId).toBe(`${service}-temporary-user`);
+      expect((await client.post('/login', { email, password: 'temporary-secret' })).error).toBe(true);
+    });
+  }
 
   test('POST /login/google cannot match an existing user by an unverified email', async () => {
     const before = await client.db('users').where({ email: 'oauth-match@test.local' }).first();

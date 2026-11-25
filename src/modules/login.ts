@@ -656,6 +656,14 @@ const syncUserWithOAuthIdentity = async (
     updates.isEmailVerified = true;
   }
 
+  // A verified provider email completes an account created with a temporary password.
+  if (email && user.email === email && isTemporaryPassword(user.password)) {
+    updates.password = '';
+    updates.registerCode = null;
+    updates.registerCodeAttempts = 0;
+    updates.timeRegisterCodeExpired = null;
+  }
+
   if (phone && !user.phone) {
     await ensurePhoneUnique(c, phone, user.id);
     updates.phone = phone;
