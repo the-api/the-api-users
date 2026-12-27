@@ -32,8 +32,12 @@ npm i the-api-users
 
 ## Quick Start
 
+Register the package directory on a router. When a database is configured,
+TheAPI automatically applies pending migrations at startup. The roles service
+is required for administrative user operations.
+
 ```ts
-import { TheAPI, middlewares } from 'the-api';
+import { Routings, TheAPI, middlewares } from 'the-api';
 import Roles from 'the-api-roles';
 import { login, users, migrationDir } from 'the-api-users';
 
@@ -72,8 +76,8 @@ const roles = new Roles({
 
 const theAPI = new TheAPI({
   roles,
-  migrationDirs: [migrationDir],
   routings: [
+    new Routings({ migrationDirs: [migrationDir] }),
     middlewares.email,
     middlewares.files,
     users,

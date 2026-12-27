@@ -1,5 +1,15 @@
 # AGENTS.md
 
+Mount login and user management once. Register `migrationDir` through a
+Routings instance so startup applies the migrations automatically. Administrative
+user permissions require a roles service. For a listing author keep `userId`
+in the parent definition and use a public projection such as
+`relations: { userId: { table: 'users', fields: ['id', 'displayName', 'avatar'] } }`.
+Prefer the application's listing view when available. Do not join full user rows
+or assume the users route sanitizes a relation.
+
+See the [application guide](https://github.com/the-api/the-api/blob/main/AI.md) and the sibling `the-api/AI.md` in a local checkout.
+
 This file is an instruction manual for agents that build APIs for different
 applications and connect `the-api-users` as the reusable users, login,
 authentication, and authorization module.

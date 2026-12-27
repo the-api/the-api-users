@@ -86,7 +86,7 @@ const VERIFIED_ROLE = process.env.AUTH_VERIFIED_ROLE || process.env.AUTH_DEFAULT
 const UNVERIFIED_ROLE = process.env.AUTH_UNVERIFIED_ROLE || 'unverified';
 
 const getRolesService = (c: AppContext): RolesService | undefined =>
-  (c.var.roles || c.env.roles) as RolesService | undefined;
+  (c.var.roles || c.env?.roles) as RolesService | undefined;
 
 export const getDb = (c: AppContext): Knex => {
   const db = (c.var.db || c.env.db) as Knex | undefined;
@@ -144,7 +144,7 @@ export const hasPermission = (
   roles: string[] = getUserRoles(getRequestUser(c)),
 ): boolean => {
   const service = getRolesService(c);
-  if (!service) return true;
+  if (!service) return false;
 
   const permissions = service.getPermissions(roles);
   return service.checkWildcardPermissions({ key: permission, permissions });

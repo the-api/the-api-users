@@ -130,3 +130,9 @@ test('temporary password hashes cannot authenticate as ordinary passwords', asyn
   expect(isTemporaryPassword(permanent.password)).toBe(false);
   expect(verifyPassword('permanent-secret', permanent.salt, permanent.password)).toBe(true);
 });
+
+test('administrative user permissions require a roles service', async () => {
+  const { hasPermission } = await import('../src/lib/runtime');
+  const c = { var: { user: { userId: 1, roles: ['registered'] } }, env: {} };
+  expect(hasPermission(c as never, 'users.editRole')).toBe(false);
+});

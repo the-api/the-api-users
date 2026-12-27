@@ -304,7 +304,7 @@ import { basename, dirname, extname, join, posix } from "node:path";
 var FILES_FOLDER = process.env.FILES_FOLDER || "";
 var VERIFIED_ROLE = process.env.AUTH_VERIFIED_ROLE || process.env.AUTH_DEFAULT_ROLE || "registered";
 var UNVERIFIED_ROLE = process.env.AUTH_UNVERIFIED_ROLE || "unverified";
-var getRolesService = (c) => c.var.roles || c.env.roles;
+var getRolesService = (c) => c.var.roles || c.env?.roles;
 var getDb = (c) => {
   const db = c.var.db || c.env.db;
   if (!db)
@@ -346,7 +346,7 @@ var getUserRoles = (user) => {
 var hasPermission = (c, permission, roles = getUserRoles(getRequestUser(c))) => {
   const service = getRolesService(c);
   if (!service)
-    return true;
+    return false;
   const permissions = service.getPermissions(roles);
   return service.checkWildcardPermissions({ key: permission, permissions });
 };
@@ -1998,6 +1998,12 @@ var syncUserWithOAuthIdentity = async (c, user, identity) => {
     updates.isEmailVerified = true;
   } else if (email && user.email && user.email === email && !user.isEmailVerified) {
     updates.isEmailVerified = true;
+  }
+  if (email && user.email === email && isTemporaryPassword(user.password)) {
+    updates.password = "";
+    updates.registerCode = null;
+    updates.registerCodeAttempts = 0;
+    updates.timeRegisterCodeExpired = null;
   }
   if (phone && !user.phone) {
     await ensurePhoneUnique(c, phone, user.id);
